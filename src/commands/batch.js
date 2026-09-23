@@ -283,6 +283,11 @@ class BatchProcessingCommand {
     async processDistanceRow(row, options) {
         const { centroidZipcode, source } = options;
 
+        // The CSV reader converts numeric-looking cells to numbers, which
+        // strips the leading zero from a Northeast zipcode (02134 -> 2134).
+        // Restore the five-digit form before lookup.
+        const zipcode = row.zipcode == null ? '' : String(row.zipcode).padStart(5, '0');
+
         try {
             // Get centroid zipcode coordinates
             const centroidData = zipcodes.lookup(centroidZipcode);
@@ -291,11 +296,11 @@ class BatchProcessingCommand {
             }
 
             // Get target zipcode coordinates
-            const targetData = zipcodes.lookup(row.zipcode);
+            const targetData = zipcodes.lookup(zipcode);
             if (!targetData) {
                 return {
                     centroid: centroidZipcode,
-                    zipcode: row.zipcode,
+                    zipcode,
                     city: null,
                     state: null,
                     latitude: null,
@@ -328,7 +333,7 @@ class BatchProcessingCommand {
         } catch (error) {
             return {
                 centroid: centroidZipcode,
-                zipcode: row.zipcode,
+                zipcode,
                 city: null,
                 state: null,
                 latitude: null,
